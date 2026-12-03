@@ -1,86 +1,35 @@
 {
  "symbol": "QQQ",
  "sma_n": 200,
- "kurs": 666.26,
- "sma": 684.64,
+ "kurs": 672.16,
+ "sma": 684.97,
  "ueber": false,
- "abstand_pct": -2.68,
- "stand": "2026-12-02",
- "geholt": "2026-12-03T20:05:10Z",
+ "abstand_pct": -1.87,
+ "stand": "2026-12-03",
+ "geholt": "2026-12-03T21:45:28Z",
  "bars": 501,
- "laufende_bar_verworfen": true,
- "vortag_kurs": 670.01,
- "vortag_stand": "2026-12-01",
- "tag_pct": -0.56,
+ "laufende_bar_verworfen": false,
+ "vortag_kurs": 666.26,
+ "vortag_stand": "2026-12-02",
+ "tag_pct": 0.89,
  "quelle": "Yahoo Finance, Tagesschlusskurse (unbereinigt)",
  "neben_smas": [
   {
    "n": 50,
-   "sma": 701.41,
+   "sma": 700.03,
    "ueber": false,
-   "abstand_pct": -5.01
+   "abstand_pct": -3.98
   },
   {
    "n": 100,
-   "sma": 706.2,
+   "sma": 705.72,
    "ueber": false,
-   "abstand_pct": -5.66
+   "abstand_pct": -4.76
   }
  ],
- "live": {
-  "kurs": 671.05,
-  "sma_wenn_schluss": 684.97,
-  "abstand_pct": -2.03,
-  "ueber": false,
-  "zeit": "2026-12-03T20:05:08Z",
-  "vortag_kurs": 666.26,
-  "vortag_stand": "2026-12-02",
-  "seit_schluss_pct": 0.72,
-  "neben": [
-   {
-    "n": 50,
-    "sma": 700.01,
-    "ueber": false,
-    "abstand_pct": -4.14
-   },
-   {
-    "n": 100,
-    "sma": 705.71,
-    "ueber": false,
-    "abstand_pct": -4.91
-   }
-  ]
- },
- "live_verlauf": [
-  {
-   "ts": "2026-12-03T17:38:34Z",
-   "kurs": 673.63,
-   "abstand_pct": -1.66
-  },
-  {
-   "ts": "2026-12-03T17:54:50Z",
-   "kurs": 674.55,
-   "abstand_pct": -1.52
-  },
-  {
-   "ts": "2026-12-03T20:02:26Z",
-   "kurs": 670.77,
-   "abstand_pct": -2.07
-  },
-  {
-   "ts": "2026-12-03T20:05:08Z",
-   "kurs": 671.05,
-   "abstand_pct": -2.03
-  }
- ],
+ "live": null,
+ "live_verlauf": [],
  "verlauf": [
-  {
-   "d": "2026-03-18",
-   "c": 594.9,
-   "s": 592.21,
-   "s50": 612.4,
-   "s100": 614.53
-  },
   {
    "d": "2026-03-19",
    "c": 593.02,
@@ -1336,11 +1285,10 @@
   },
   {
    "d": "2026-12-03",
-   "c": 671.05,
+   "c": 672.16,
    "s": 684.97,
-   "vorlaeufig": true,
-   "s50": 700.01,
-   "s100": 705.71
+   "s50": 700.03,
+   "s100": 705.72
   }
  ]
 }
