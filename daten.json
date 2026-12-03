@@ -1,42 +1,64 @@
 {
  "symbol": "QQQ",
  "sma_n": 200,
- "kurs": 670.01,
- "sma": 684.32,
+ "kurs": 666.26,
+ "sma": 684.64,
  "ueber": false,
- "abstand_pct": -2.09,
- "stand": "2026-12-01",
- "geholt": "2026-12-02T00:13:27Z",
+ "abstand_pct": -2.68,
+ "stand": "2026-12-02",
+ "geholt": "2026-12-03T17:38:35Z",
  "bars": 501,
- "laufende_bar_verworfen": false,
- "vortag_kurs": 658.15,
- "vortag_stand": "2026-11-30",
- "tag_pct": 1.8,
+ "laufende_bar_verworfen": true,
+ "vortag_kurs": 670.01,
+ "vortag_stand": "2026-12-01",
+ "tag_pct": -0.56,
  "quelle": "Yahoo Finance, Tagesschlusskurse (unbereinigt)",
  "neben_smas": [
   {
    "n": 50,
-   "sma": 703.04,
+   "sma": 701.41,
    "ueber": false,
-   "abstand_pct": -4.7
+   "abstand_pct": -5.01
   },
   {
    "n": 100,
-   "sma": 706.65,
+   "sma": 706.2,
    "ueber": false,
-   "abstand_pct": -5.19
+   "abstand_pct": -5.66
   }
  ],
- "live": null,
- "live_verlauf": [],
- "verlauf": [
+ "live": {
+  "kurs": 673.63,
+  "sma_wenn_schluss": 684.98,
+  "abstand_pct": -1.66,
+  "ueber": false,
+  "zeit": "2026-12-03T17:38:34Z",
+  "vortag_kurs": 666.26,
+  "vortag_stand": "2026-12-02",
+  "seit_schluss_pct": 1.11,
+  "neben": [
+   {
+    "n": 50,
+    "sma": 700.06,
+    "ueber": false,
+    "abstand_pct": -3.78
+   },
+   {
+    "n": 100,
+    "sma": 705.74,
+    "ueber": false,
+    "abstand_pct": -4.55
+   }
+  ]
+ },
+ "live_verlauf": [
   {
-   "d": "2026-03-17",
-   "c": 603.31,
-   "s": 591.83,
-   "s50": 612.86,
-   "s100": 614.63
-  },
+   "ts": "2026-12-03T17:38:34Z",
+   "kurs": 673.63,
+   "abstand_pct": -1.66
+  }
+ ],
+ "verlauf": [
   {
    "d": "2026-03-18",
    "c": 594.9,
@@ -1289,6 +1311,21 @@
    "s": 684.32,
    "s50": 703.04,
    "s100": 706.65
+  },
+  {
+   "d": "2026-12-02",
+   "c": 666.26,
+   "s": 684.64,
+   "s50": 701.41,
+   "s100": 706.2
+  },
+  {
+   "d": "2026-12-03",
+   "c": 673.63,
+   "s": 684.98,
+   "vorlaeufig": true,
+   "s50": 700.06,
+   "s100": 705.74
   }
  ]
 }
