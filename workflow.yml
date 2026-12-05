@@ -12,13 +12,13 @@ name: QQQ gegen SMA200
 
 on:
   schedule:
-    # 22:40 UTC an Werktagen. Die US-Boerse schliesst 21:00 UTC (Sommerzeit
-    # 20:00), die Tagesbar steht danach. Freitag laeuft mit, Samstag/Sonntag
-    # nicht — am Wochenende gibt es keine neue Bar.
+  schedule:
+    # Stuendlich an Werktagen (UTC). Die US-Sitzung liegt 14:30-21:00 UTC
+    # (Winter) bzw. 13:30-20:00 UTC (Sommer) — die Laeufe darin fuellen den
+    # live-Block und die Tagesspur, der Lauf danach den Schlusskurs.
     #
-    # ⚠ GitHub verschiebt geplante Laeufe bei Last um Minuten bis Stunden.
-    # Deshalb Spielraum nach hinten und kein Verlass auf die Uhrzeit: die
-    # Seite zeigt immer das DATUM der benutzten Bar, nicht "heute".
+    # ⚠ Cron ist IMMER UTC, auch der Wochentag: Freitag 23:00 UTC ist dort
+    # schon Samstag und faellt weg. Folgenlos, die Freitagsbar steht ab 21:00.
     - cron: "0 * * * 1-5"
   workflow_dispatch:        # Knopf "Run workflow" fuer einen Lauf von Hand
 
