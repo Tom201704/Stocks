@@ -19,7 +19,7 @@ on:
     # ⚠ GitHub verschiebt geplante Laeufe bei Last um Minuten bis Stunden.
     # Deshalb Spielraum nach hinten und kein Verlass auf die Uhrzeit: die
     # Seite zeigt immer das DATUM der benutzten Bar, nicht "heute".
-    - cron: "40 22 * * 1-5"
+    - cron: "0 * * * 1-5"
   workflow_dispatch:        # Knopf "Run workflow" fuer einen Lauf von Hand
 
 permissions:
