@@ -25,6 +25,7 @@ Nur Standardbibliothek — in Actions soll nichts installiert werden muessen.
 import json
 import os
 import sys
+import traceback
 import urllib.request
 from datetime import datetime, timezone
 
@@ -52,6 +53,54 @@ def hole(url):
     })
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+# ⚠ ZWEI VERSCHIEDENE ZEITPUNKTE, UND SIE DUERFEN NICHT IN DASSELBE FELD.
+# `geholt` heisst "zuletzt ERFOLGREICH geholt" und traegt die Zeile "Zuletzt
+# geprueft". Wer es auch bei einem Fehlschlag setzt, laesst die Seite
+# behaupten, sie haette frische Zahlen.
+#
+# ⚠ WOZU DER VERMERK UEBERHAUPT: ohne ihn sind "der Lauf kam gar nicht" und
+# "der Lauf kam und ist gescheitert" auf der Seite NICHT zu unterscheiden —
+# beide lassen `geholt` stehen und committen nichts. Am 09.12.2026 stand die
+# Seite 13 Stunden still, und genau diese Frage war nicht beantwortbar.
+# Dieselbe Klasse wie "null Orders von TWS" gegen "kein Schutz".
+def fehlschlag_vermerken(grund):
+    """`versucht`/`fehler`/`fehler_seit` in die VORHANDENE daten.json legen.
+
+    Gibt True zurueck, wenn geschrieben wurde. Ein erfolgreicher Lauf baut
+    `out` frisch auf und raeumt die drei Felder damit von selbst weg — eine
+    Stoerungsmeldung, die nach der Heilung stehen bliebe, waere eine
+    Meldung, die immer kommt.
+    """
+    try:
+        with open(ZIEL, encoding="utf-8") as f:
+            alt = json.load(f)
+    except Exception:
+        # ⚠ Ohne brauchbare Vordatei gibt es nichts, worueber die Seite sich
+        # taeuschen koennte — und eine Datei ohne `kurs`/`stand` saehe aus wie
+        # "es gab noch nie einen Lauf". Dann lieber gar nichts schreiben.
+        return False
+    if not isinstance(alt, dict) or "geholt" not in alt:
+        return False
+    jetzt = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # ⚠ `fehler_seit` bleibt beim ERSTEN Fehlschlag stehen. Sonst meldet die
+    # Seite bei einem drei Tage alten Ausfall "letzter Versuch vor einer
+    # Stunde" und verschweigt, wie lange es schon dauert.
+    alt["fehler_seit"] = alt.get("fehler_seit") or jetzt
+    alt["versucht"] = jetzt
+    alt["fehler"] = (str(grund).strip().replace("\n", " ")[:200] or "unbekannt")
+    with open(ZIEL, "w", encoding="utf-8") as f:
+        f.write(json.dumps(alt, indent=1, allow_nan=False) + "\n")
+    return True
+
+
+def _fehlschlag(grund, code):
+    print(f"FEHLSCHLAG: {grund}", file=sys.stderr)
+    ok = fehlschlag_vermerken(grund)
+    print("Vermerk in daten.json: " + ("geschrieben" if ok else
+          "keine brauchbare Vordatei, nichts geschrieben"), file=sys.stderr)
+    sys.exit(code)
 
 
 def main():
@@ -85,7 +134,8 @@ def main():
     # Die erste Fassung verglich das Datum der letzten Bar mit HEUTE und warf
     # sie weg, wenn beide gleich waren. Das ist an jedem Werktag nach
     # Boersenschluss FALSCH: die Bar von heute ist dann fertig, und der
-    # 22:40-UTC-Lauf haette durchgehend den Schlusskurs von GESTERN
+    # damalige 22:40-UTC-Lauf (heute: jeder Lauf nach Boersenschluss)
+    # haette durchgehend den Schlusskurs von GESTERN
     # veroeffentlicht. Gefunden am 07.11.2026 beim Nachrechnen der
     # Cron-Zeiten, nicht im Betrieb — am Samstag getestet, und samstags ist
     # die letzte Bar die von Freitag, also fiel es nicht auf.
@@ -221,9 +271,15 @@ def main():
             } for n, w in ((n, prov_schnitt(n)) for n in SMA_NEBEN)],
         }
         # ── VERLAUF INNERHALB DES HANDELSTAGES ────────────────────────────
-        # Drei Laeufe am Tag ergeben drei Punkte. Wenig, aber zusammen mit dem
-        # Schlusskurs von gestern zeigen sie eine RICHTUNG — und genau danach
-        # wird waehrend des Tages geschaut.
+        # Seit dem 05.12.2026 laeuft der Workflow stuendlich: die US-Sitzung
+        # dauert 6.5 Stunden, das sind sieben Punkte am Tag statt der frueheren
+        # zwei. Zusammen mit dem Schlusskurs von gestern zeigen sie eine
+        # RICHTUNG — und genau danach wird waehrend des Tages geschaut.
+        #
+        # ⚠ DER DECKEL VON 12 PUNKTEN TRAEGT DAS. Sieben Sitzungsstunden
+        # passen hinein; wer den Takt noch dichter stellt (alle 30 Minuten
+        # waeren 13), muss ihn mit anheben, sonst faellt der Morgen stillos
+        # aus der Kurve.
         #
         # ⚠ DIE DATEI LIEST HIER IHRE EIGENE VORIGE AUSGABE. Das ist in
         # diesem Projekt schon einmal schiefgegangen (`_guard_open_orders`
@@ -304,4 +360,21 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # ⚠ DER VERMERK WIRD GESCHRIEBEN UND DER LAUF SCHEITERT TROTZDEM. Der
+    # Workflow committet die Datei und faellt danach rot aus; ein gruener Lauf
+    # ueber einem gescheiterten Abruf waere die naechste Beschriftung, die
+    # luegt. Deshalb `continue-on-error` am Abruf-Schritt und ein eigener
+    # Schritt am Ende, der den Job scheitern laesst.
+    try:
+        sys.exit(main())
+    except SystemExit as e:
+        if not e.code:          # 0 oder None = Erfolg, unveraendert durch
+            raise
+        # ⚠ Auch die `raise SystemExit("...")` in main() sind Fehlschlaege
+        # ("Yahoo lieferte kein Ergebnis", "zu wenig Bars") und gehoeren
+        # vermerkt. Sie nur fuer Abstuerze zu schreiben hiesse, genau die
+        # erwarteten Ausfaelle zu verschweigen.
+        _fehlschlag(str(e.code), 1)
+    except BaseException as e:
+        traceback.print_exc()
+        _fehlschlag(f"{type(e).__name__}: {e}", 2)

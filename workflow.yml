@@ -12,14 +12,37 @@ name: QQQ gegen SMA200
 
 on:
   schedule:
-  schedule:
-    # Stuendlich an Werktagen (UTC). Die US-Sitzung liegt 14:30-21:00 UTC
-    # (Winter) bzw. 13:30-20:00 UTC (Sommer) — die Laeufe darin fuellen den
-    # live-Block und die Tagesspur, der Lauf danach den Schlusskurs.
+    # STUENDLICH, Montag bis Freitag (Wunsch Stephan, 05.12.2026). Vorher
+    # dreimal am Tag: 16:00, 19:00 und 22:40 UTC.
     #
-    # ⚠ Cron ist IMMER UTC, auch der Wochentag: Freitag 23:00 UTC ist dort
-    # schon Samstag und faellt weg. Folgenlos, die Freitagsbar steht ab 21:00.
-    - cron: "0 * * * 1-5"
+    # ⚠ `1-5` ist der WOCHENTAG IN UTC, nicht in Schweizer Zeit. Freitag
+    # 23:00 UTC ist hier Samstag 00:00 — der Lauf faellt also weg, und das
+    # ist richtig: die US-Boerse hat da laengst geschlossen und die
+    # Freitagsbar steht seit dem 21:00-UTC-Lauf (Sommerzeit 20:00).
+    # Samstag und Sonntag laeuft nichts, es gibt keine neue Bar.
+    #
+    # ⚠ SOMMERZEIT SPIELT JETZT KEINE ROLLE MEHR. Bei drei festen Zeiten war
+    # sie eine Fehlerquelle (GitHub-Cron ist immer UTC, die Zeiten wandern
+    # also gegen die Schweizer Uhr); stuendlich ist jede Sitzung in jeder
+    # Jahreszeit abgedeckt. Der Umbau macht den Takt also nicht nur dichter,
+    # sondern auch unempfindlicher.
+    #
+    # ⚠ GitHub verschiebt geplante Laeufe bei Last um Minuten bis Stunden —
+    # bei stuendlichem Takt faellt ein verschobener Lauf praktisch nicht mehr
+    # auf. Kein Verlass auf die Uhrzeit: die Seite zeigt immer das DATUM der
+    # benutzten Bar und den Zeitstempel des Laufs, nie "heute".
+    #
+    # ⚠ WAS DAS KOSTET: `update.py` setzt `geholt` bei jedem Lauf neu, die
+    # Datei unterscheidet sich also nach jedem erfolgreichen Lauf und wird
+    # committet — rund 24 Commits je Werktag statt 3. Das ist gewollt (die
+    # Zeile "Zuletzt geprueft" taugt nur dann), aber es ist der Preis.
+    # ⚠ MINUTE 17, NICHT 0. Der Stundenanfang ist der am staerksten belegte
+    # Slot auf GitHub; dort werden geplante Laeufe nicht nur verschoben,
+    # sondern bei Last VERWORFEN. Am 09.12.2026 kam genau ein Lauf durch
+    # (07:06 UTC, vor US-Handelsbeginn) und die 13 waehrend der Sitzung
+    # nicht — die Seite stand 13 Stunden still. Eine krumme Minute kostet
+    # nichts und meidet die Spitze.
+    - cron: "17 * * * 1-5"
   workflow_dispatch:        # Knopf "Run workflow" fuer einen Lauf von Hand
 
 permissions:
@@ -40,9 +63,25 @@ jobs:
           python-version: "3.12"
 
       # Keine Abhaengigkeiten: update.py benutzt nur die Standardbibliothek.
+      # ⚠ `continue-on-error`, DAMIT DER COMMIT-SCHRITT NOCH LAEUFT. Bricht
+      # der Job hier ab, wird der Stoerungs-Vermerk aus update.py nie
+      # committet — und die Seite kann "gar nicht gelaufen" nicht von
+      # "gelaufen und gescheitert" unterscheiden, also genau das, wofuer der
+      # Vermerk da ist. Rot wird der Lauf trotzdem, im letzten Schritt.
       - name: Daten holen
+        id: hole
+        continue-on-error: true
         run: python update.py
 
+      # ⚠ DIESER WAECHTER UEBERSPRINGT PRAKTISCH NIE. `update.py` setzt
+      # `geholt` bei jedem Lauf auf die aktuelle Uhrzeit, daten.json
+      # unterscheidet sich also nach jedem erfolgreichen Lauf. Das ist
+      # Absicht: die Seite zeigt oben "Zuletzt geprueft", und diese Zahl
+      # taugt nur, wenn jeder erfolgreiche Lauf auch committet. Scheitert
+      # `update.py`, bricht der Job vorher ab und die alte Zeit bleibt
+      # stehen — genau das soll man auf der Seite sehen.
+      # Der Waechter bleibt als Netz fuer den Fall, dass sich das Verhalten
+      # von `geholt` einmal aendert.
       - name: Zurueckschreiben, wenn sich etwas geaendert hat
         run: |
           if git diff --quiet -- daten.json; then
@@ -54,3 +93,13 @@ jobs:
           git add daten.json
           git commit -m "QQQ-Stand $(python -c "import json;print(json.load(open('daten.json'))['stand'])")"
           git push
+
+      # ⚠ ZULETZT, NACH dem Commit: der Lauf soll in Actions ROT sein, wenn
+      # der Abruf gescheitert ist. `outcome` ist das Ergebnis VOR
+      # `continue-on-error` — `conclusion` waere hier immer "success" und der
+      # Waechter damit wirkungslos.
+      - name: Lauf als gescheitert markieren
+        if: steps.hole.outcome == 'failure'
+        run: |
+          echo "Der Abruf ist gescheitert; der Vermerk steht in daten.json."
+          exit 1

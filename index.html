@@ -40,6 +40,10 @@
   .lauf{font-size:12.5px; color:var(--ink3); margin:0 0 16px}
   .lauf b{color:var(--ink2); font-weight:600}
   .lauf.alt{color:var(--warn)} .lauf.alt b{color:var(--warn)}
+  /* Eigene Klasse, nicht .alt: "die Kurse sind alt" und "der Abruf
+     scheitert" sind zwei verschiedene Befunde und koennen einzeln auftreten. */
+  .lauf .stoerung{color:var(--warn); margin-top:4px}
+  .lauf .stoerung b{color:var(--warn)}
   .zustand{border-radius:14px; padding:20px 18px; margin-bottom:14px; border:1px solid var(--line)}
   .zustand.ok    {background:var(--ok-bg);   border-color:color-mix(in oklab,var(--ok) 35%,transparent)}
   .zustand.unter {background:var(--warn-bg); border-color:color-mix(in oklab,var(--warn) 35%,transparent)}
@@ -245,6 +249,25 @@ function laufzeile(d){
       (s == null ? '' : ' (<b>' + (s > 0 ? '+' : '') + s.toFixed(2) +
         '&thinsp;%</b> seit Schluss)');
   }
+  /* ⚠ EIN GESCHEITERTER ABRUF MUSS ANDERS AUSSEHEN ALS EIN AUSGEBLIEBENER.
+     Beide lassen `geholt` stehen und committen nichts — ohne diesen Vermerk
+     sind sie auf der Seite nicht zu unterscheiden (09.12.2026: 13 Stunden
+     still, und genau diese Frage war nicht zu beantworten). `versucht` und
+     `fehler` setzt update.py NUR im Fehlerfall, ein erfolgreicher Lauf
+     raeumt sie weg — die Zeile kommt also nicht staendig. */
+  if (d.versucht && d.fehler) {
+    const fmt = x => isNaN(x) ? '?' : x.toLocaleString('de-CH',
+      { weekday:'short', day:'2-digit', month:'2-digit',
+        hour:'2-digit', minute:'2-digit' });
+    /* ⚠ "seit" nur, wenn es nicht der erste Fehlschlag ist — sonst stuende
+       zweimal dieselbe Uhrzeit nebeneinander. */
+    const erst = d.fehler_seit && d.fehler_seit !== d.versucht;
+    zeile += '<div class="stoerung">⚠ <b>Der Abruf scheitert</b>' +
+      (erst ? ' seit <b>' + esc(fmt(new Date(d.fehler_seit))) + '</b>' : '') +
+      ' · letzter Versuch <b>' + esc(fmt(new Date(d.versucht))) + '</b> · ' +
+      esc(d.fehler) + ' — die Zahlen hier stammen vom letzten ERFOLGREICHEN ' +
+      'Lauf oben, nicht von diesem Versuch.</div>';
+  }
   el.innerHTML = zeile;
   el.title = 'Links: Zeitpunkt des letzten erfolgreichen Workflow-Laufs (' +
     d.geholt + '). Rechts: der Handelstag, aus dem die benutzten Kurse ' +
@@ -253,7 +276,7 @@ function laufzeile(d){
     'der andere weil die letzte Bar die von Freitag ist.' +
     (d.live ? ' Die Börse ist gerade offen: der heutige Tag ist noch keine ' +
       'fertige Bar, die Karte rechnet mit dem laufenden Kurs.' : '') +
-    ' Werktags läuft der Abgleich um 16:00, 19:00 und 22:40 UTC.';
+    ' Werktags läuft der Abgleich stündlich (UTC), am Wochenende nicht.';
 }
 
 function zeichne(d){
