@@ -8,53 +8,69 @@
 # also nicht selbst abrufen. Der Umweg waere ein oeffentlicher CORS-Proxy —
 # eine fremde Partei zwischen Datenquelle und Anzeige, die ausfallen kann,
 # ohne dass es auffaellt.
+#
+# ⚠⚠ SEIT DEM 12.12.2026 EIN LANGLAEUFER, KEIN EINZELABRUF JE CRON-SLOT.
+# Von rund 38 geplanten Slots nach der Umstellung auf die krumme Minute hat
+# GitHub ZWEI gestartet (5 %), und beide sauber zur Minute 17 — es ist also
+# nicht die Ueberlast am Stundenanfang, sondern die Fair-Use-Drosselung.
+# Deshalb: EIN Lauf haelt mehrere Stunden durch, ruft stuendlich ab und
+# kettet sich selbst fort. Begruendung und Messung stehen in README.md.
 name: QQQ gegen SMA200
 
 on:
   schedule:
-    # STUENDLICH, Montag bis Freitag (Wunsch Stephan, 05.12.2026). Vorher
-    # dreimal am Tag: 16:00, 19:00 und 22:40 UTC.
+    # ⚠ DER CRON IST NUR NOCH DER ANLASSER, nicht der Taktgeber. Den Takt
+    # macht die Schleife im Job (naechster_slot.py).
     #
-    # ⚠ `1-5` ist der WOCHENTAG IN UTC, nicht in Schweizer Zeit. Freitag
-    # 23:00 UTC ist hier Samstag 00:00 — der Lauf faellt also weg, und das
-    # ist richtig: die US-Boerse hat da laengst geschlossen und die
-    # Freitagsbar steht seit dem 21:00-UTC-Lauf (Sommerzeit 20:00).
-    # Samstag und Sonntag laeuft nichts, es gibt keine neue Bar.
+    # ⚠⚠ UND ER FEUERT NUR IM ABRUF-FENSTER (14–21 UTC), nicht mehr
+    # stuendlich rund um die Uhr. Grund: GitHub laesst bei diesem Repo rund
+    # EINEN geplanten Lauf pro Tag durch (gemessen: 2 von 38 Slots). Von 24
+    # Slots ueber den Tag verteilt fiele dieser eine nur mit ~29 %
+    # Wahrscheinlichkeit in das 7-Stunden-Fenster — an den anderen Tagen
+    # gaebe es gar keine Intraday-Abdeckung. Acht Slots, alle im Fenster,
+    # machen jede durchgelassene Gelegenheit wirksam.
+    # ⚠ Der 21:17-Slot liegt nach dem Winter-Schluss (21:00 UTC), der
+    # 20:17-Slot nach dem Sommer-Schluss (20:00) — die fertige Tagesbar wird
+    # also in jeder Jahreszeit geholt.
     #
-    # ⚠ SOMMERZEIT SPIELT JETZT KEINE ROLLE MEHR. Bei drei festen Zeiten war
-    # sie eine Fehlerquelle (GitHub-Cron ist immer UTC, die Zeiten wandern
-    # also gegen die Schweizer Uhr); stuendlich ist jede Sitzung in jeder
-    # Jahreszeit abgedeckt. Der Umbau macht den Takt also nicht nur dichter,
-    # sondern auch unempfindlicher.
+    # ⚠ MINUTE 17, NICHT 0 — der Stundenanfang ist der am staerksten belegte
+    # Slot. Die Minute MUSS zu `SLOT_MINUTE` in naechster_slot.py passen,
+    # sonst springt die Kette beim ersten eigenen Slot gegen den Start.
+    # Eine Testprobe vergleicht beide.
     #
-    # ⚠ GitHub verschiebt geplante Laeufe bei Last um Minuten bis Stunden —
-    # bei stuendlichem Takt faellt ein verschobener Lauf praktisch nicht mehr
-    # auf. Kein Verlass auf die Uhrzeit: die Seite zeigt immer das DATUM der
-    # benutzten Bar und den Zeitstempel des Laufs, nie "heute".
-    #
-    # ⚠ WAS DAS KOSTET: `update.py` setzt `geholt` bei jedem Lauf neu, die
-    # Datei unterscheidet sich also nach jedem erfolgreichen Lauf und wird
-    # committet — rund 24 Commits je Werktag statt 3. Das ist gewollt (die
-    # Zeile "Zuletzt geprueft" taugt nur dann), aber es ist der Preis.
-    # ⚠ MINUTE 17, NICHT 0. Der Stundenanfang ist der am staerksten belegte
-    # Slot auf GitHub; dort werden geplante Laeufe nicht nur verschoben,
-    # sondern bei Last VERWORFEN. Am 09.12.2026 kam genau ein Lauf durch
-    # (07:06 UTC, vor US-Handelsbeginn) und die 13 waehrend der Sitzung
-    # nicht — die Seite stand 13 Stunden still. Eine krumme Minute kostet
-    # nichts und meidet die Spitze.
-    - cron: "17 * * * 1-5"
-  workflow_dispatch:        # Knopf "Run workflow" fuer einen Lauf von Hand
+    # ⚠ `1-5` ist der WOCHENTAG IN UTC, nicht in Schweizer Zeit — Freitag
+    # 23:00 UTC ist in Zuerich schon Samstag, der Cron laeuft dort aber
+    # noch. Fuer das Abruf-Fenster (14–21 UTC) ist das gegenstandslos;
+    # naechster_slot.py rechnet denselben Wochentag in UTC, damit Cron und
+    # Kette nicht zwei verschiedene Wochen meinen.
+    - cron: "17 14-21 * * 1-5"
+  workflow_dispatch:        # Knopf "Run workflow" — UND die Selbstkette
 
 permissions:
-  contents: write           # nur zum Zurueckschreiben von daten.json
+  contents: write           # zum Zurueckschreiben von daten.json
+  # ⚠ actions:write IST DIE KETTE. Ohne diese Berechtigung kann der Lauf
+  # seinen Nachfolger nicht starten, und der Langlaeufer endet nach seinem
+  # Zeitfenster ersatzlos — ohne Fehler, ohne Meldung.
+  actions: write
 
 concurrency:
   group: qqq-update
-  cancel-in-progress: false
+  # ⚠⚠ `true`, NICHT `false` — und das ist der Unterschied zu frueher.
+  # Mit einem mehrstuendigen Lauf wuerde `false` jeden durchkommenden
+  # Cron-Lauf hinter dem laufenden STAUEN; nach Stunden startete er und die
+  # Kette liefe doppelt. So gibt es immer genau EINEN aktiven Lauf, und der
+  # juengste gewinnt — selbstheilend, egal wie der Lauf entstanden ist.
+  # ⚠ Der Nachfolger kann dadurch den Vorgaenger als "cancelled" beenden.
+  # Harmlos: der Dispatch ist dessen LETZTER Schritt, er ist da fertig.
+  cancel-in-progress: true
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    # ⚠ Der harte Riegel. GitHub beendet einen Job nach 6 Stunden; die
+    # Schleife hoert schon bei MAX_LAUF_SEK (4.5 h) auf und kettet weiter.
+    # Diese 330 Minuten sind das Netz, falls das je auseinanderlaeuft.
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
 
@@ -62,44 +78,143 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Keine Abhaengigkeiten: update.py benutzt nur die Standardbibliothek.
-      # ⚠ `continue-on-error`, DAMIT DER COMMIT-SCHRITT NOCH LAEUFT. Bricht
-      # der Job hier ab, wird der Stoerungs-Vermerk aus update.py nie
-      # committet — und die Seite kann "gar nicht gelaufen" nicht von
-      # "gelaufen und gescheitert" unterscheiden, also genau das, wofuer der
-      # Vermerk da ist. Rot wird der Lauf trotzdem, im letzten Schritt.
-      - name: Daten holen
+      # Keine Abhaengigkeiten: update.py und naechster_slot.py benutzen nur
+      # die Standardbibliothek.
+      #
+      # ⚠ `continue-on-error`, DAMIT DIE FOLGESCHRITTE NOCH LAUFEN. Bricht
+      # der Job hier ab, wird weder die Kette fortgesetzt noch der
+      # Stoerungs-Vermerk aus update.py committet — und die Seite kann
+      # "gar nicht gelaufen" nicht von "gelaufen und gescheitert"
+      # unterscheiden, also genau das, wofuer der Vermerk da ist. Rot wird
+      # der Lauf trotzdem, im letzten Schritt.
+      - name: Stuendlich abrufen, solange die US-Sitzung laeuft
         id: hole
         continue-on-error: true
-        run: python update.py
-
-      # ⚠ DIESER WAECHTER UEBERSPRINGT PRAKTISCH NIE. `update.py` setzt
-      # `geholt` bei jedem Lauf auf die aktuelle Uhrzeit, daten.json
-      # unterscheidet sich also nach jedem erfolgreichen Lauf. Das ist
-      # Absicht: die Seite zeigt oben "Zuletzt geprueft", und diese Zahl
-      # taugt nur, wenn jeder erfolgreiche Lauf auch committet. Scheitert
-      # `update.py`, bricht der Job vorher ab und die alte Zeit bleibt
-      # stehen — genau das soll man auf der Seite sehen.
-      # Der Waechter bleibt als Netz fuer den Fall, dass sich das Verhalten
-      # von `geholt` einmal aendert.
-      - name: Zurueckschreiben, wenn sich etwas geaendert hat
+        env:
+          # ⚠ 4.5 h, nicht 6. Der Rest ist Marge: ein Abruf plus Commit
+          # dauert Sekunden, aber ein haengender Push darf die Kette nicht
+          # ins Job-Limit laufen lassen — dort gaebe es keinen Nachfolger.
+          MAX_LAUF_SEK: "16200"
+          # ⚠ Wie weit der naechste Slot hoechstens weg sein darf, damit ein
+          # NACHFOLGER sich lohnt. Eine Stunde: so lange darf ein Lauf
+          # leerlaufend warten. Darueber endet die Kette und der Cron
+          # uebernimmt — siehe den Kommentar an der Fundstelle unten.
+          KETTE_MAX_WARTE: "3600"
         run: |
-          if git diff --quiet -- daten.json; then
-            echo "keine Aenderung — kein Commit"
-            exit 0
-          fi
+          set -u
+          START=$(date -u +%s)
+          FEHLER=0
+          KETTE=0
           git config user.name  "qqq-wacht"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daten.json
-          git commit -m "QQQ-Stand $(python -c "import json;print(json.load(open('daten.json'))['stand'])")"
-          git push
 
-      # ⚠ ZULETZT, NACH dem Commit: der Lauf soll in Actions ROT sein, wenn
-      # der Abruf gescheitert ist. `outcome` ist das Ergebnis VOR
-      # `continue-on-error` — `conclusion` waere hier immer "success" und der
-      # Waechter damit wirkungslos.
-      - name: Lauf als gescheitert markieren
-        if: steps.hole.outcome == 'failure'
+          while true; do
+            echo "── Abruf $(date -u '+%Y-%m-%d %H:%M:%S UTC') ──"
+            if python update.py; then
+              echo "   Abruf ok"
+            else
+              echo "   Abruf GESCHEITERT — der Vermerk steht in daten.json"
+              FEHLER=1
+            fi
+
+            # ⚠ DIESER WAECHTER UEBERSPRINGT PRAKTISCH NIE. `update.py` setzt
+            # `geholt` bei jedem erfolgreichen Lauf neu, die Datei
+            # unterscheidet sich also jedes Mal. Das ist Absicht: die Seite
+            # zeigt oben "Zuletzt geprueft", und diese Zahl taugt nur, wenn
+            # jeder erfolgreiche Abruf committet wird. Er bleibt als Netz.
+            if git diff --quiet -- daten.json; then
+              echo "   keine Aenderung — kein Commit"
+            else
+              git add daten.json
+              git commit -m "QQQ-Stand $(python -c "import json;print(json.load(open('daten.json'))['stand'])")"
+              # ⚠ --rebase --autostash: ein Langlaeufer pusht ueber Stunden
+              # mehrfach. Kommt dazwischen ein Commit von aussen, scheitert
+              # ein blosses `git push` — und die Kette verloere jeden
+              # weiteren Abruf, ohne dass die Seite es sagen koennte.
+              git pull --rebase --autostash --quiet || true
+              if git push --quiet; then
+                echo "   committet und gepusht"
+              else
+                echo "   PUSH GESCHEITERT"
+                FEHLER=1
+              fi
+            fi
+
+            WARTE=$(python naechster_slot.py)
+            # ⚠⚠ OHNE DIESEN RIEGEL DREHT DIE SCHLEIFE HEISS. Scheitert
+            # `naechster_slot.py`, ist WARTE leer; `[ "" -lt 0 ]` meldet nur
+            # "integer expression expected" und laeuft weiter, `sleep ""`
+            # kehrt sofort zurueck — und die Schleife ruft 4.5 Stunden lang
+            # ohne Pause ab und pusht je Runde. Genau die Serverlast, die
+            # GitHubs Nutzungsbedingungen verbieten. Gefunden im
+            # Sandkasten-Lauf, nicht beim Lesen.
+            case "$WARTE" in
+              ''|*[!0-9-]*)
+                echo "── Zeitrechnung lieferte '$WARTE' statt einer Zahl"
+                echo "   — die Kette endet hier, statt heisszulaufen. ──"
+                FEHLER=1
+                break ;;
+            esac
+            if [ "$WARTE" -lt 0 ]; then
+              echo "── Heute kein Slot mehr — die Kette endet hier. ──"
+              break
+            fi
+
+            VERBRAUCHT=$(( $(date -u +%s) - START ))
+            if [ $(( VERBRAUCHT + WARTE )) -ge "$MAX_LAUF_SEK" ]; then
+              # ⚠⚠ ZWEI VERSCHIEDENE LAGEN, UND DIE ZWEITE DARF NICHT KETTEN.
+              # (a) Mitten in der Sitzung ist das Lauffenster voll: ein
+              #     Nachfolger uebernimmt die restlichen Slots.
+              # (b) WEIT VOR dem Fenster (ein Cron-Lauf um 04:19 UTC) liegt
+              #     der erste Slot zehn Stunden entfernt. Ein Nachfolger
+              #     koennte ihn auch nicht abwarten und wuerde sofort den
+              #     naechsten anfordern — ein Geflatter aus Dutzenden Laeufen
+              #     bis zur Fensteroeffnung, also genau die Serverlast, die
+              #     GitHubs Nutzungsbedingungen verbieten.
+              if [ "$WARTE" -lt "$KETTE_MAX_WARTE" ]; then
+                echo "── Zeitfenster dieses Laufs ausgeschoepft (${VERBRAUCHT}s)"
+                echo "   — naechster Slot in ${WARTE}s, dafuer uebernimmt ein neuer Lauf. ──"
+                KETTE=1
+              else
+                echo "── Naechster Slot erst in ${WARTE}s — zu weit fuer eine Kette."
+                echo "   Der Lauf endet; den naechsten startet der Cron. ──"
+              fi
+              break
+            fi
+
+            echo "   naechster Abruf in ${WARTE}s"
+            sleep "$WARTE"
+          done
+
+          echo "fehler=$FEHLER" >> "$GITHUB_OUTPUT"
+          echo "kette=$KETTE"   >> "$GITHUB_OUTPUT"
+
+      # ⚠ VOR dem Rot-Markieren: ein gescheiterter Abruf darf die Kette nicht
+      # beenden. Ein Yahoo-Aussetzer um 15:17 wuerde sonst den ganzen
+      # restlichen Handelstag kosten.
+      #
+      # ⚠⚠ DASS DAS UEBERHAUPT GEHT, IST EINE AUSNAHME: ein mit GITHUB_TOKEN
+      # ausgeloestes Ereignis erzeugt normalerweise KEINEN neuen Lauf
+      # (Rekursionssperre). `workflow_dispatch` und `repository_dispatch`
+      # sind davon ausdruecklich ausgenommen. Deshalb braucht die Kette kein
+      # persoenliches Token — nur `actions: write` oben.
+      #
+      # ⚠ Der Dateiname steht hier hart. `gh workflow run` akzeptiert auch
+      # den Anzeigenamen, aber der war am 10.12.2026 schon einmal doppelt
+      # vergeben (zwei Dateien, ein `name:`) — dann ist er mehrdeutig.
+      - name: Kette fortsetzen
+        if: steps.hole.outputs.kette == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Der Abruf ist gescheitert; der Vermerk steht in daten.json."
+          gh workflow run update.yml --ref "${{ github.ref_name }}"
+          echo "Nachfolger angefordert."
+
+      # ⚠ ZULETZT: der Lauf soll in Actions ROT sein, wenn ein Abruf
+      # gescheitert ist. `outcome` ist das Ergebnis VOR `continue-on-error` —
+      # `conclusion` waere hier immer "success" und der Waechter wirkungslos.
+      - name: Lauf als gescheitert markieren
+        if: steps.hole.outcome == 'failure' || steps.hole.outputs.fehler == '1'
+        run: |
+          echo "Mindestens ein Abruf ist gescheitert; der Vermerk steht in daten.json."
           exit 1
