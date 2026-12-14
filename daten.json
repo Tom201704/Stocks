@@ -1,81 +1,35 @@
 {
  "symbol": "QQQ",
  "sma_n": 200,
- "kurs": 640.57,
- "sma": 686.11,
+ "kurs": 631.8,
+ "sma": 686.23,
  "ueber": false,
- "abstand_pct": -6.64,
- "stand": "2026-12-11",
- "geholt": "2026-12-14T20:17:00Z",
- "bars": 499,
- "laufende_bar_verworfen": true,
- "vortag_kurs": 632.6,
- "vortag_stand": "2026-12-10",
- "tag_pct": 1.26,
+ "abstand_pct": -7.93,
+ "stand": "2026-12-14",
+ "geholt": "2026-12-14T21:17:00Z",
+ "bars": 500,
+ "laufende_bar_verworfen": false,
+ "vortag_kurs": 640.57,
+ "vortag_stand": "2026-12-11",
+ "tag_pct": -1.37,
  "quelle": "Yahoo Finance, Tagesschlusskurse (unbereinigt)",
  "neben_smas": [
   {
    "n": 50,
-   "sma": 688.7,
+   "sma": 686.34,
    "ueber": false,
-   "abstand_pct": -6.99
+   "abstand_pct": -7.95
   },
   {
    "n": 100,
-   "sma": 702.18,
+   "sma": 701.58,
    "ueber": false,
-   "abstand_pct": -8.77
+   "abstand_pct": -9.95
   }
  ],
- "live": {
-  "kurs": 636.1,
-  "sma_wenn_schluss": 686.26,
-  "abstand_pct": -7.31,
-  "ueber": false,
-  "zeit": "2026-12-14T20:16:59Z",
-  "vortag_kurs": 640.57,
-  "vortag_stand": "2026-12-11",
-  "seit_schluss_pct": -0.7,
-  "neben": [
-   {
-    "n": 50,
-    "sma": 686.43,
-    "ueber": false,
-    "abstand_pct": -7.33
-   },
-   {
-    "n": 100,
-    "sma": 701.62,
-    "ueber": false,
-    "abstand_pct": -9.34
-   }
-  ]
- },
- "live_verlauf": [
-  {
-   "ts": "2026-12-14T18:21:27Z",
-   "kurs": 635.9,
-   "abstand_pct": -7.34
-  },
-  {
-   "ts": "2026-12-14T19:16:58Z",
-   "kurs": 637.76,
-   "abstand_pct": -7.07
-  },
-  {
-   "ts": "2026-12-14T20:16:59Z",
-   "kurs": 636.1,
-   "abstand_pct": -7.31
-  }
- ],
+ "live": null,
+ "live_verlauf": [],
  "verlauf": [
-  {
-   "d": "2026-03-27",
-   "c": 562.58,
-   "s": 594.07,
-   "s50": 606.47,
-   "s100": 611.44
-  },
   {
    "d": "2026-03-30",
    "c": 558.28,
@@ -1331,11 +1285,10 @@
   },
   {
    "d": "2026-12-14",
-   "c": 636.1,
-   "s": 686.26,
-   "vorlaeufig": true,
-   "s50": 686.43,
-   "s100": 701.62
+   "c": 631.8,
+   "s": 686.23,
+   "s50": 686.34,
+   "s100": 701.58
   }
  ]
 }
