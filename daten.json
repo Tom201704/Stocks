@@ -1,106 +1,35 @@
 {
  "symbol": "QQQ",
  "sma_n": 200,
- "kurs": 631.8,
- "sma": 686.23,
+ "kurs": 626.53,
+ "sma": 686.33,
  "ueber": false,
- "abstand_pct": -7.93,
- "stand": "2026-12-14",
- "geholt": "2026-12-15T20:17:00Z",
- "bars": 500,
- "laufende_bar_verworfen": true,
- "vortag_kurs": 640.57,
- "vortag_stand": "2026-12-11",
- "tag_pct": -1.37,
+ "abstand_pct": -8.71,
+ "stand": "2026-12-15",
+ "geholt": "2026-12-15T21:17:00Z",
+ "bars": 501,
+ "laufende_bar_verworfen": false,
+ "vortag_kurs": 631.8,
+ "vortag_stand": "2026-12-14",
+ "tag_pct": -0.83,
  "quelle": "Yahoo Finance, Tagesschlusskurse (unbereinigt)",
  "neben_smas": [
   {
    "n": 50,
-   "sma": 686.34,
+   "sma": 683.75,
    "ueber": false,
-   "abstand_pct": -7.95
+   "abstand_pct": -8.37
   },
   {
    "n": 100,
-   "sma": 701.58,
+   "sma": 701.0,
    "ueber": false,
-   "abstand_pct": -9.95
+   "abstand_pct": -10.62
   }
  ],
- "live": {
-  "kurs": 631.7,
-  "sma_wenn_schluss": 686.35,
-  "abstand_pct": -7.96,
-  "ueber": false,
-  "zeit": "2026-12-15T20:16:59Z",
-  "vortag_kurs": 631.8,
-  "vortag_stand": "2026-12-14",
-  "seit_schluss_pct": -0.02,
-  "neben": [
-   {
-    "n": 50,
-    "sma": 683.85,
-    "ueber": false,
-    "abstand_pct": -7.63
-   },
-   {
-    "n": 100,
-    "sma": 701.05,
-    "ueber": false,
-    "abstand_pct": -9.89
-   }
-  ]
- },
- "live_verlauf": [
-  {
-   "ts": "2026-12-15T15:16:59Z",
-   "kurs": 631.69,
-   "abstand_pct": -7.96
-  },
-  {
-   "ts": "2026-12-15T15:17:13Z",
-   "kurs": 631.59,
-   "abstand_pct": -7.98
-  },
-  {
-   "ts": "2026-12-15T16:16:58Z",
-   "kurs": 633.96,
-   "abstand_pct": -7.64
-  },
-  {
-   "ts": "2026-12-15T17:16:58Z",
-   "kurs": 632.9,
-   "abstand_pct": -7.79
-  },
-  {
-   "ts": "2026-12-15T18:16:57Z",
-   "kurs": 632.92,
-   "abstand_pct": -7.79
-  },
-  {
-   "ts": "2026-12-15T19:17:00Z",
-   "kurs": 631.58,
-   "abstand_pct": -7.98
-  },
-  {
-   "ts": "2026-12-15T19:17:12Z",
-   "kurs": 631.91,
-   "abstand_pct": -7.93
-  },
-  {
-   "ts": "2026-12-15T20:16:59Z",
-   "kurs": 631.7,
-   "abstand_pct": -7.96
-  }
- ],
+ "live": null,
+ "live_verlauf": [],
  "verlauf": [
-  {
-   "d": "2026-03-30",
-   "c": 558.28,
-   "s": 594.2,
-   "s50": 605.2,
-   "s100": 610.7
-  },
   {
    "d": "2026-03-31",
    "c": 577.18,
@@ -1356,11 +1285,10 @@
   },
   {
    "d": "2026-12-15",
-   "c": 631.7,
-   "s": 686.35,
-   "vorlaeufig": true,
-   "s50": 683.85,
-   "s100": 701.05
+   "c": 626.53,
+   "s": 686.33,
+   "s50": 683.75,
+   "s100": 701.0
   }
  ]
 }
