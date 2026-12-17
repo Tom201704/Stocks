@@ -1,91 +1,35 @@
 {
  "symbol": "QQQ",
  "sma_n": 200,
- "kurs": 638.94,
- "sma": 686.51,
+ "kurs": 667.39,
+ "sma": 686.8,
  "ueber": false,
- "abstand_pct": -6.93,
- "stand": "2026-12-16",
- "geholt": "2026-12-17T20:17:01Z",
+ "abstand_pct": -2.83,
+ "stand": "2026-12-17",
+ "geholt": "2026-12-17T21:17:00Z",
  "bars": 501,
- "laufende_bar_verworfen": true,
- "vortag_kurs": 626.53,
- "vortag_stand": "2026-12-15",
- "tag_pct": 1.98,
+ "laufende_bar_verworfen": false,
+ "vortag_kurs": 638.94,
+ "vortag_stand": "2026-12-16",
+ "tag_pct": 4.45,
  "quelle": "Yahoo Finance, Tagesschlusskurse (unbereinigt)",
  "neben_smas": [
   {
    "n": 50,
-   "sma": 681.33,
+   "sma": 679.53,
    "ueber": false,
-   "abstand_pct": -6.22
+   "abstand_pct": -1.79
   },
   {
    "n": 100,
-   "sma": 700.57,
+   "sma": 700.49,
    "ueber": false,
-   "abstand_pct": -8.8
+   "abstand_pct": -4.73
   }
  ],
- "live": {
-  "kurs": 666.18,
-  "sma_wenn_schluss": 686.79,
-  "abstand_pct": -3.0,
-  "ueber": false,
-  "zeit": "2026-12-17T20:16:59Z",
-  "vortag_kurs": 638.94,
-  "vortag_stand": "2026-12-16",
-  "seit_schluss_pct": 4.26,
-  "neben": [
-   {
-    "n": 50,
-    "sma": 679.5,
-    "ueber": false,
-    "abstand_pct": -1.96
-   },
-   {
-    "n": 100,
-    "sma": 700.48,
-    "ueber": false,
-    "abstand_pct": -4.9
-   }
-  ]
- },
- "live_verlauf": [
-  {
-   "ts": "2026-12-17T18:12:05Z",
-   "kurs": 664.67,
-   "abstand_pct": -3.22
-  },
-  {
-   "ts": "2026-12-17T18:16:59Z",
-   "kurs": 664.97,
-   "abstand_pct": -3.18
-  },
-  {
-   "ts": "2026-12-17T19:06:50Z",
-   "kurs": 663.95,
-   "abstand_pct": -3.32
-  },
-  {
-   "ts": "2026-12-17T19:16:58Z",
-   "kurs": 664.09,
-   "abstand_pct": -3.3
-  },
-  {
-   "ts": "2026-12-17T20:16:59Z",
-   "kurs": 666.18,
-   "abstand_pct": -3.0
-  }
- ],
+ "live": null,
+ "live_verlauf": [],
  "verlauf": [
-  {
-   "d": "2026-04-01",
-   "c": 584.31,
-   "s": 594.7,
-   "s50": 603.84,
-   "s100": 609.89
-  },
   {
    "d": "2026-04-02",
    "c": 584.98,
@@ -1341,11 +1285,10 @@
   },
   {
    "d": "2026-12-17",
-   "c": 666.18,
-   "s": 686.79,
-   "vorlaeufig": true,
-   "s50": 679.5,
-   "s100": 700.48
+   "c": 667.39,
+   "s": 686.8,
+   "s50": 679.53,
+   "s100": 700.49
   }
  ]
 }
