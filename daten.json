@@ -6,9 +6,9 @@
  "ueber": false,
  "abstand_pct": -2.83,
  "stand": "2026-12-17",
- "geholt": "2026-12-17T22:52:51Z",
+ "geholt": "2026-12-18T18:59:30Z",
  "bars": 501,
- "laufende_bar_verworfen": false,
+ "laufende_bar_verworfen": true,
  "vortag_kurs": 638.94,
  "vortag_stand": "2026-12-16",
  "tag_pct": 4.45,
@@ -27,8 +27,37 @@
    "abstand_pct": -4.73
   }
  ],
- "live": null,
- "live_verlauf": [],
+ "live": {
+  "kurs": 676.24,
+  "sma_wenn_schluss": 687.13,
+  "abstand_pct": -1.59,
+  "ueber": false,
+  "zeit": "2026-12-18T18:59:29Z",
+  "vortag_kurs": 667.39,
+  "vortag_stand": "2026-12-17",
+  "seit_schluss_pct": 1.33,
+  "neben": [
+   {
+    "n": 50,
+    "sma": 678.1,
+    "ueber": false,
+    "abstand_pct": -0.27
+   },
+   {
+    "n": 100,
+    "sma": 700.63,
+    "ueber": false,
+    "abstand_pct": -3.48
+   }
+  ]
+ },
+ "live_verlauf": [
+  {
+   "ts": "2026-12-18T18:59:29Z",
+   "kurs": 676.24,
+   "abstand_pct": -1.59
+  }
+ ],
  "verlauf": [
   {
    "d": "2026-04-02",
@@ -1289,6 +1318,14 @@
    "s": 686.8,
    "s50": 679.53,
    "s100": 700.49
+  },
+  {
+   "d": "2026-12-18",
+   "c": 676.24,
+   "s": 687.13,
+   "vorlaeufig": true,
+   "s50": 678.1,
+   "s100": 700.63
   }
  ]
 }
