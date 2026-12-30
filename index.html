@@ -70,7 +70,6 @@
   .alarm b{color:var(--warn)}
   svg{display:block; width:100%; height:auto}
   .legende{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin-top:6px}
-  .legende i{display:inline-block; width:14px; height:2px; vertical-align:middle; margin-right:5px}
   .spur{display:flex; gap:10px; flex-wrap:wrap; margin-top:7px; font-size:12px;
         color:var(--ink2); font-variant-numeric:tabular-nums}
   .spur span{background:var(--bg); border:1px solid var(--line);
@@ -120,6 +119,19 @@ const LINIEN = [
      auseinander — dann traegt das Muster die Unterscheidung allein. */
   { k:'s50',  t:'SMA50',  farbe:'var(--sma3)', w:1.6, dash:'5 2 1 2' },
 ];
+/* Beschriftungen am rechten Rand: Mindestabstand 12, aber IMMER in der
+   Reihenfolge der Linien. ⚠ Bis 30.12.2026 wurde nacheinander platziert und
+   bei Gedraenge nach unten geschoben: der SMA100 war die OBERSTE Linie und
+   stand als dritter Name unter QQQ, neben der falschen Linie. */
+function beschriftungen(items, H){
+  const L = items.filter(i => Number.isFinite(i.y))
+    .sort((a,b) => a.y - b.y).map(i => ({...i, z: Math.max(11, i.y + 4)}));
+  for (let i = 1; i < L.length; i++) L[i].z = Math.max(L[i].z, L[i-1].z + 12);
+  // Unten kein Platz mehr: von unten her zurueckschieben.
+  for (let i = L.length-1; i >= 0; i--)
+    L[i].z = Math.min(L[i].z, i === L.length-1 ? H-2 : L[i+1].z - 12);
+  return L;
+}
 function chart(v){
   if (!v || v.length < 5) return '';
   const W = 600, H = 190, P = 8, RECHTS = 58;
@@ -141,16 +153,6 @@ function chart(v){
     });
     return d.trim();
   };
-  /* Beschriftungen duerfen sich nicht ueberlagern: liegen zwei Schnitte dicht
-     beieinander, wird die zweite nach unten geschoben. Ohne das werden aus
-     zwei Namen ein unlesbarer Klumpen, sobald die Linien sich kreuzen. */
-  const belegt = [];
-  const platz = yy => {
-    let z = Math.min(H-4, Math.max(11, yy+4));
-    while (belegt.some(b => Math.abs(b - z) < 11)) z += 11;
-    if (z > H-2) z = Math.min(H-2, Math.max(11, yy+4));
-    belegt.push(z); return z;
-  };
   const letzte = v[v.length-1];
   /* ⚠ DER LAUFENDE TAG WIRD ALS SOLCHER GEZEICHNET. Er haengt an derselben
      Linie — sonst endete die Kurve gestern, waehrend die Karte darueber den
@@ -163,15 +165,18 @@ function chart(v){
     ? '<circle cx="' + x(v.length-1).toFixed(1) + '" cy="' + y(vorl.c).toFixed(1) +
       '" r="3.5" fill="var(--card)" stroke="var(--serie)" stroke-width="2"/>'
     : '';
-  const label = (yy, t, farbe) =>
-    /* +11 statt +6: der offene Kreis des laufenden Punktes sitzt genau auf
-       dem rechten Ende der Kurve und stiess sonst an die Beschriftung. */
-    '<text x="' + (W-RECHTS+11) + '" y="' + platz(yy) +
-    '" fill="' + farbe + '" font-size="10.5" font-weight="600">' + t + '</text>';
-  // Kurs zuerst beschriften — er ist die wichtigste Linie und bekommt den
-  // Platz, der ihm wirklich gehoert.
-  const lblKurs = label(y(letzte.c), 'QQQ', 'var(--serie)');
-  const lblAvg = linien.map(l => label(y(letzte[l.k]), l.t, l.farbe)).join('');
+  /* +11 statt +6: der offene Kreis des laufenden Punktes sitzt genau auf dem
+     rechten Ende der Kurve und stiess sonst an die Beschriftung. */
+  const labels = beschriftungen([
+      { y: y(letzte.c), t: 'QQQ', farbe: 'var(--serie)' },
+      ...linien.filter(l => letzte[l.k] != null)
+        .map(l => ({ y: y(letzte[l.k]), t: l.t, farbe: l.farbe })),
+    ], H).map(l => '<text x="' + (W-RECHTS+11) + '" y="' + l.z.toFixed(1) +
+      '" fill="' + l.farbe + '" font-size="10.5" font-weight="600">' + l.t + '</text>').join('');
+  // Legende traegt das Strichmuster der Linie, nicht nur ihre Farbe.
+  const probe = (farbe, w, dash) => '<svg width="22" height="6" style="display:inline-block;width:22px;height:6px;vertical-align:middle;margin-right:5px">' +
+    '<line x1="0" y1="3" x2="22" y2="3" stroke="' + farbe + '" stroke-width="' + w + '"' +
+    (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/></svg>';
   return '<div class="karte"><h2>Letzte ' + (vorl ? v.length-1 : v.length) +
       ' Handelstage' + (vorl ? ' + heute' : '') + '</h2>' +
     '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
@@ -179,11 +184,11 @@ function chart(v){
       linien.map(l => '<path d="' + pfad(l.k) + '" fill="none" stroke="' + l.farbe +
         '" stroke-width="' + l.w + '" stroke-dasharray="' + l.dash + '"/>').join('') +
       '<path d="' + pfad('c') + '" fill="none" stroke="var(--serie)" stroke-width="2" stroke-linejoin="round"/>' +
-      marke + lblKurs + lblAvg +
+      marke + labels +
     '</svg>' +
     '<div class="legende">' +
-      '<span><i style="background:var(--serie)"></i>QQQ Schlusskurs</span>' +
-      linien.map(l => '<span><i style="background:' + l.farbe + '"></i>' +
+      '<span>' + probe('var(--serie)', 2) + 'QQQ Schlusskurs</span>' +
+      linien.map(l => '<span>' + probe(l.farbe, l.w, l.dash) +
         l.t.replace('SMA','') + '-Tage-Schnitt</span>').join('') +
     '</div>' +
     '<div class="fuss" style="margin-top:6px">' + esc(v[0].d) + ' bis ' +
